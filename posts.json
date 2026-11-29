@@ -38,5 +38,13 @@
     "tag": "Paper Notes · AI",
     "date": "2026-11-24",
     "date_display": "November 2026 · 14 min read"
+  },
+  {
+    "slug": "minicheck",
+    "title": "MiniCheck: A Small Model With a Very Specific Trust Issue",
+    "subtitle": "An LLM can sound completely sure while quietly adding one unsupported detail. MiniCheck trains a smaller reader to catch it. Two years later, I wanted to know whether that reader can also explain itself—and connect evidence across documents.",
+    "tag": "Paper Notes · AI",
+    "date": "2026-11-29",
+    "date_display": "November 2026 · 14 min read"
   }
 ]

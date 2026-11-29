@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniCheck: A Small Model With a Very Specific Trust Issue · Gina's Paper Notes</title>
+<meta name="description" content="An LLM can sound completely sure while quietly adding one unsupported detail. MiniCheck trains a smaller reader to catch it. Two years later, I wanted to know whether that reader can also explain itself—and connect evidence across documents.">
+<style>
+  .site-nav { max-width: 680px; margin: 0 auto 28px; font-family: system-ui, sans-serif; font-size: 13px; }
+  .site-nav a { color: #4361ee; text-decoration: none; }
+  .site-nav a:hover { text-decoration: underline; }
+  .paper-link { max-width: 680px; margin: 0 auto 0; font-family: system-ui, sans-serif; font-size: 13px; }
+</style>
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">&larr; All paper notes</a></nav>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #fafaf8;
+    font-family: 'Georgia', serif;
+    color: #1a1a1a;
+    padding: 40px 20px;
+  }
+  .post {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .tag {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #4361ee;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 12px;
+    color: #111;
+  }
+  .subtitle {
+    font-size: 18px;
+    color: #555;
+    font-style: italic;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .meta {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 36px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  p {
+    font-size: 17px;
+    line-height: 1.8;
+    margin-bottom: 22px;
+    color: #222;
+  }
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 40px 0 14px;
+    color: #111;
+  }
+  h3 {
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin: 28px 0 10px;
+    color: #333;
+  }
+  ul, ol {
+    margin: 0 0 22px 24px;
+  }
+  li {
+    font-size: 17px;
+    line-height: 1.75;
+    margin-bottom: 8px;
+    color: #222;
+  }
+  .callout {
+    background: #eef2ff;
+    border-left: 4px solid #4361ee;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 24px 0;
+    font-size: 16px;
+    line-height: 1.7;
+    color: #1e3a8a;
+  }
+  .aside {
+    background: #fff8e6;
+    border-left: 4px solid #f2a900;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 24px 0;
+    font-size: 16px;
+    line-height: 1.7;
+    color: #6b4a00;
+  }
+  .concept {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 15px;
+    line-height: 1.7;
+    border: 1px solid #e5e5e5;
+  }
+  .concept b {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #4361ee;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .concept ul { margin: 6px 0 0 20px; }
+  .concept li { font-size: 15px; margin-bottom: 2px; }
+  .summary {
+    background: #111;
+    color: #eee;
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin: 28px 0;
+  }
+  .summary h2 { color: #fff; margin-top: 0; }
+  .summary li { color: #ddd; font-size: 16px; }
+  .closing {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e5e5;
+    font-size: 15px;
+    color: #666;
+    font-style: italic;
+    line-height: 1.8;
+  }
+  code {
+    font-family: monospace;
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #334155;
+  }
+</style>
+<style>
+  .post a { color: #4361ee; text-underline-offset: 3px; }
+  .formula { background: #f1f5f9; border-radius: 8px; padding: 16px 18px; margin: 22px 0; font-family: ui-monospace, monospace; font-size: 15px; line-height: 1.9; color: #334155; overflow-x: auto; }
+  .formula small { font-family: system-ui, sans-serif; font-size: 13px; }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 0 10px; font-family: system-ui, sans-serif; }
+  .path { background: #fff; border: 1px solid #e5e5e5; border-top: 3px solid #999; border-radius: 8px; padding: 16px; font-size: 15px; line-height: 1.7; }
+  .path.trainable { border-top-color: #4361ee; background: #eef2ff; }
+  .path strong, .path span { display: block; }
+  .path span { font-size: 13px; color: #555; margin-top: 6px; }
+  .merge { text-align: center; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.7; padding: 12px; background: #f1f5f9; border-radius: 8px; margin-bottom: 22px; }
+  .table-wrap { overflow-x: auto; margin: 22px 0; }
+  table { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
+  caption { text-align: left; font-weight: 700; margin-bottom: 10px; color: #333; }
+  th, td { padding: 11px; border-bottom: 1px solid #e5e5e5; text-align: left; vertical-align: top; }
+  th { background: #eef2ff; color: #1e3a8a; }
+  .source-note { font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.7; color: #666; }
+  .status { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #4361ee; display: block; margin-bottom: 10px; }
+  .reading-list li { margin-bottom: 16px; }
+  .reading-list .detail { display: block; color: #555; font-size: 15px; }
+  .summary ul { margin-bottom: 0; }
+  @media (max-width: 520px) {
+    h1 { font-size: 28px; }
+    .paths { grid-template-columns: 1fr; }
+    th, td { padding: 9px 7px; }
+    .formula { font-size: 13px; padding: 12px; }
+  }
+</style>
+<article class="post">
+  <div class="tag">Paper Notes · AI</div>
+  <h1>MiniCheck: A Small Model With a Very Specific Trust Issue</h1>
+  <div class="subtitle">An LLM can sound completely sure while quietly adding one unsupported detail. MiniCheck trains a smaller reader to catch it. Two years later, I wanted to know whether that reader can also explain itself—and connect evidence across documents.</div>
+  <div class="meta">November 2026 &nbsp;·&nbsp; 14 min read</div>
+
+  <p>After <a href="bert.html">BERT</a> taught me to think about what a model can read, and <a href="lora.html">LoRA</a> made adapting that reader less expensive, this paper asks a pleasantly suspicious question: can we train a small model to check what a bigger model just said?</p>
+
+  <p>The paper is <a href="https://aclanthology.org/2024.emnlp-main.499/"><em>MiniCheck: Efficient Fact-Checking of LLMs on Grounding Documents</em></a>, by Liyan Tang, Philippe Laban, and Greg Durrett, published at EMNLP 2024. Its appeal is practical. If every generated sentence needs another expensive LLM call before we can trust it, checking the answer starts becoming its own infrastructure project.</p>
+
+  <p>What caught my attention in my notes was the training recipe. Instead of asking a small model to memorize more facts, the authors teach it to notice when the evidence has stopped supporting the whole claim. Sometimes the problem is just one missing connection. The sentence still sounds excellent. That is rather the problem.</p>
+
+  <h2>The Question Is “Does This Document Support That?”</h2>
+
+  <p>Imagine a source says: “The museum opens on Saturday. Admission costs $12.” An assistant writes: “The museum opens on Saturday, with free admission.” Most of the sentence is perfectly grounded. The friendly little ending is doing all the damage.</p>
+
+  <p>MiniCheck receives a document <code>D</code> and a claim <code>c</code>, then predicts whether the document supports the claim. The label is <code>1</code> for supported and <code>0</code> for unsupported. This is document-level textual entailment: does the evidence justify what the sentence says?</p>
+
+  <div class="concept"><b>Unsupported has two different ways to happen</b>The document might contradict “free admission” by giving a price. Or it might never mention admission at all. Both fail the support test. Silence is not permission to invent an answer.</div>
+
+  <p>This distinction also explains an item I marked in my notes: ANLI's <em>contradiction</em> and <em>neutral</em> labels are merged into unsupported. For a binary release decision, both mean “we cannot approve this sentence from this evidence.” Keeping those labels separate could still help a user understand whether to correct the answer or retrieve more information. That would be a richer task than the paper's binary one.</p>
+
+  <p>And support is always relative to the supplied evidence. A false source can support a false claim. A true claim can be unsupported by an incomplete source. MiniCheck is a grounding checker; choosing reliable, relevant evidence remains part of the larger system.</p>
+
+  <h2>A Sentence Can Hide Several Tests</h2>
+
+  <p>Consider another invented example: “Maya joined Cedar Labs in 2021 and became its director in 2024.” To approve that sentence, the checker needs the person, organization, both events, and both dates to line up. Recognizing the right names is a promising start. It is a terrible stopping point.</p>
+
+  <p>The necessary evidence might also be spread across sentences: “Maya joined Cedar Labs in 2021. Three years later, she became its director.” Now the checker has to resolve “she” and connect the dates. A bag of matching words will not quite do.</p>
+
+  <div class="callout"><strong>The training challenge:</strong> make a model check every required fact, including facts supported only by combining sentences. A document that looks almost right should not receive an automatic pass.</div>
+
+  <p>That gives the data generation a specific purpose. The useful negative example is often a document that retains the names, topic, and most of the evidence while losing one fact the claim depends on.</p>
+
+  <h2>The Clever Part Is How They Make the Homework</h2>
+
+  <div class="paths" aria-label="Two ways to generate document and claim training pairs">
+    <div class="path trainable"><strong>Claim → document</strong><span>Start with a claim. Build evidence for its component facts, then remove necessary support.</span></div>
+    <div class="path trainable"><strong>Document → claim</strong><span>Start with real text. Generate claims and subclaims, then vary the evidence available to them.</span></div>
+  </div>
+
+  <h3>1. Claim to Doc: construct the evidence, then disturb it</h3>
+
+  <p>Start with a claim and decompose it into atomic facts. Generate supporting text that makes the checker connect information across sentences. Create smaller subclaims from subsets of the facts, and create document variants by removing sentences. The resulting pairs teach the model which pieces of evidence are necessary for which claims.</p>
+
+  <p>Think of building a small bridge and then removing a support. You are testing whether the reader notices the missing support even though most of the bridge is still standing.</p>
+
+  <h3>2. Doc to Claim: make the reading material less artificial</h3>
+
+  <p>Here the starting point is a real document. Generate claims from its chunks, split those claims into facts, construct subclaims, and vary the document by deleting sentences. Other chunks provide additional document–claim pairings.</p>
+
+  <p>There is a detail I want to keep straight: <strong>deleting a sentence does not automatically make a claim unsupported.</strong> The same information might appear elsewhere. The construction procedure rechecks which facts remain supported before assigning labels. Otherwise we would be training the checker on our own careless assumptions. Awkward.</p>
+
+  <div class="aside"><strong>A naming trap:</strong> “cross-document-claim augmentation” here pairs claims with other chunks of the source document. It does not mean the deployed verifier has learned to combine a whole evidence set across independently retrieved documents.</div>
+
+  <p>My favorite part is how tightly the examples match the desired failure mode. The model has to distinguish “this source mentions the topic” from “this source supports every part of this sentence.” That is a much sharper lesson than simply collecting more vaguely related text.</p>
+
+  <h2>Then They Train Ordinary Models to Do an Unusually Useful Job</h2>
+
+  <p>The notes list three backbones: DeBERTa-v3-large, Flan-T5-large, and RoBERTa-large. The training objective is standard cross-entropy. For DeBERTa and Flan-T5, synthetic examples are combined with selected difficult ANLI examples. The RoBERTa variant adapts the existing AlignScore model with the synthetic data. The architecture is familiar; the teaching material does much of the interesting work.</p>
+
+  <p>At inference, each sentence is checked against candidate grounding documents. Under the paper's assumptions, a supported sentence has at least one document that supports it completely:</p>
+
+  <div class="formula">support(c) = max over j of M(Dⱼ, c)<br><small>Apply the decision threshold to the strongest document-level support score.</small></div>
+
+  <p>The maximum is an “any one document is enough” rule. It is not a rule for assembling half the proof from one document and half from another. This small equation turns out to be a useful map of the method's boundary.</p>
+
+  <h2>LLM-AGGREFACT: What Is the Checker Being Tested On?</h2>
+
+  <p>LLM-AggreFact brings human-annotated document–claim pairs from different tasks into a common support-checking format. The point is to test one checker across different kinds of generated text, rather than let it specialize in one summarization dataset.</p>
+
+  <div class="table-wrap">
+    <table>
+      <caption>The situations behind the benchmark</caption>
+      <thead><tr><th scope="col">Where the claim comes from</th><th scope="col">What grounding means</th></tr></thead>
+      <tbody>
+        <tr><td>Summarizing supplied text</td><td>Check the summary sentence against its source.</td></tr>
+        <tr><td>Retrieval-augmented generation</td><td>Check the answer against evidence retrieved before generation.</td></tr>
+        <tr><td>Closed-book generation, then post-hoc retrieval</td><td>Check the generated claim against evidence found afterward.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>“Closed-book” describes how the answer was generated. Verification still gets evidence. Otherwise we would be measuring what the checker remembers, which is a different question.</p>
+
+  <p>The <a href="https://huggingface.co/datasets/lytang/LLM-AggreFact">current dataset card</a> lists 11 subsets: AggreFact-CNN and XSum; TofuEval-MediaSum and MeetingBank; WICE; REVEAL; ClaimVerify; FactCheck-GPT; ExpertQA; LFQA; and RAGTruth. Its documented splits have 30,420 development examples and 29,320 test examples.</p>
+
+  <p class="source-note">Version matters: the original paper's tables evaluate 10 subsets. RAGTruth was added in the later public release. The dataset card designates the resource for evaluation and prohibits using its examples for pretraining or fine-tuning.</p>
+
+  <p>The headline metric is <strong>balanced accuracy</strong>, calculated per dataset and then averaged. It weights the two labels equally:</p>
+
+  <div class="formula">BAcc = ½ × (recall_supported + recall_unsupported)</div>
+
+  <p>Suppose 90 out of 100 claims are supported. A checker that approves everything gets 90% ordinary accuracy while catching exactly none of the unsupported claims. Its balanced accuracy is 50%. That is why the word “balanced” is doing real work here.</p>
+
+  <p>The paper's main comparison uses fixed thresholds, without tuning a separate cutoff for each dataset. That makes the experiment closer to taking a checker into a new task before collecting labels to calibrate it there.</p>
+
+  <h2>The Result I Want to Remember Carefully</h2>
+
+  <div class="table-wrap">
+    <table>
+      <caption>Original paper, Table 2: average balanced accuracy (%)</caption>
+      <thead><tr><th scope="col">Model</th><th scope="col">BAcc</th></tr></thead>
+      <tbody>
+        <tr><td>AlignScore</td><td>70.4</td></tr>
+        <tr><td>MiniCheck-FT5</td><td>74.7</td></tr>
+        <tr><td>GPT-4</td><td>75.3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="source-note">These are historical results on the paper's 10-subset benchmark without per-dataset threshold tuning, not a ranking of current 2026 models.</p>
+
+  <p>The paper reports GPT-4-level performance from a 770M-parameter model at roughly 400× lower cost in its comparison. I read that as a strong case for a specialized checker under the reported setup. I would measure today's hardware, batching, document lengths, and model prices before turning that historical ratio into a deployment estimate.</p>
+
+  <p>The part I find more enduring than the price ratio is the data lesson: synthetic training improves several different backbones. A carefully designed exercise can matter more than hiring a much larger reader.</p>
+
+  <h2>Why Didn't Splitting Every Claim Help?</h2>
+
+  <p>This was the result that made me pause. The training procedure uses atomic facts, yet explicitly decomposing claims at test time does not consistently improve benchmark performance. Decontextualizing sentences—rewriting references so they can stand alone—does not consistently help either.</p>
+
+  <p>There is no contradiction. A teacher can use component facts to build useful exercises without requiring the student to hand in a separate answer for every component at deployment.</p>
+
+  <p>But this is also where I would correct an inference in my notes. <strong>No improvement on these datasets does not remove the assumptions.</strong> Decomposition can introduce its own errors; retrieved evidence may already supply context; many claims may be simple enough to check directly. Those explanations can coexist.</p>
+
+  <p>And retrieval is a separate stage. If “she became its director” is all a search engine receives, clarifying who “she” refers to can matter a great deal. A preprocessing step that adds little after retrieval may still be valuable before it.</p>
+
+  <h2>Two Years Later: Which Future Work Has Actually Happened?</h2>
+
+  <p>My notes end with two questions: can the checker explain its decision, and can it reason across documents? Here is where the research stands as of November 29, 2026.</p>
+
+  <h3>1. Small checkers that explain themselves</h3>
+  <span class="status">Explored directly by 2026; reliable explanations still need testing.</span>
+
+  <p><a href="https://arxiv.org/abs/2604.01652">ThinknCheck</a>, an April 2026 preprint, trains a 1B-parameter model to emit a short structured rationale before its verdict. It reports 78.1 balanced accuracy on LLM-AggreFact. So “make a small verifier explain itself” is already an implemented direction.</p>
+
+  <p>There is a comparison detail I would keep beside that number: ThinknCheck trains on reasoning-augmented LLM-AggreFact development examples. That changes the supervision regime from MiniCheck's evaluation-only use of the benchmark. Its score should not be treated as a directly interchangeable zero-shot improvement; the public dataset card also explicitly restricts training use.</p>
+
+  <p><a href="https://aclanthology.org/2026.acl-long.1468/">Teaching Language Models to Check Grounded Claim Factuality with Human Test-Taking Strategies</a> (ACL 2026) takes another route: structure checking as a true/false reading-comprehension task and teach small models the checking procedure. It reports competitive verdict performance while generating rationales, and over 80% fewer tokens than unguided open-ended reasoning in its comparison.</p>
+
+  <p><strong>What I would still explore:</strong> test whether the explanation changes appropriately when the decisive evidence changes. Give the model two nearly identical documents, remove or reverse one critical fact, and ask for both a verdict and exact supporting spans. A convincing explanation should track the intervention. I would score verdict accuracy, citation correctness, and sensitivity to the changed evidence separately.</p>
+
+  <div class="concept"><b>An explanation is another claim to verify</b>“The source says X” needs a source span that actually says or entails X. Fluent reasoning can make a mistake easier to inspect; fluency alone does not establish that the reasoning is faithful.</div>
+
+  <h3>2. Reasoning when the proof is in more than one place</h3>
+  <span class="status">An established research area; efficient verification of generated claims remains worth exploring.</span>
+
+  <p><a href="https://aclanthology.org/2025.naacl-long.258/">FactCG</a> (NAACL 2025) generates multi-hop training data using context graphs extracted from documents. It is a direct follow-up to the idea that better reasoning exercises can improve small grounded fact-checkers. Graph-based reasoning within document context, however, does not by itself establish reliable aggregation across separately retrieved sources.</p>
+
+  <p>Cross-document verification was already being studied before MiniCheck: <a href="https://aclanthology.org/2020.findings-emnlp.309/">HoVer</a> (2020) requires evidence from as many as four Wikipedia articles. <a href="https://arxiv.org/abs/2305.13117">AVeriTeC</a> (2023) pairs real-world claims with web evidence and justifications; its <a href="https://fever.ai/2025/task.html">2025 shared task</a> continued work on retrieving evidence and predicting verdicts, including insufficient or conflicting evidence. We do not need to invent multi-document fact-checking from scratch.</p>
+
+  <p>The gap I would pursue is more specific: naturally occurring errors in generated answers whose verification genuinely requires several sources, paired with a compact checker that identifies how those sources connect.</p>
+
+  <div class="concept"><b>A toy example that defeats “take the max”</b>Document A: “The Aurora Prize went to Harbor Institute.” Document B: “Harbor Institute is based in Oslo.” Claim: “The Aurora Prize went to an Oslo-based institute.” Together, the two documents support the claim. Neither does alone. Independent document scores followed by a maximum cannot express that complete evidence chain.</div>
+
+  <p><strong>The experiment I would start with:</strong> compare the maximum-score baseline, concatenating the evidence, and an explicit evidence-chain verifier at the same compute budget. Include examples with missing links, distracting sources, and conflicting dates. Evaluate both supplied gold evidence and realistically retrieved evidence, so retrieval failures do not disappear inside the verdict score.</p>
+
+  <p>A useful 2026 reality check comes from <a href="https://arxiv.org/abs/2608.25934">How Robust Are Automated Fact-Checking Systems? A Cross-Benchmark Evaluation</a>, an August preprint. It finds domain- and metric-dependent rankings, and reports 14–22-point veracity-accuracy gains when replacing retrieved evidence with gold evidence in its experiments. Better judgment matters, but finding the right evidence still matters enormously.</p>
+
+  <p>I would split new data by underlying source, topic, and time before generating training examples, then keep the final evaluation set untouched. Minimal evidence sets would make it possible to check not only whether the verdict is right, but whether every required link was found. This is my proposed study, not a claim that the papers above have already solved it.</p>
+
+  <h2>Cheat Sheet: The Distinctions I Want to Keep</h2>
+
+  <div class="concept"><b>Truth vs. support</b>A support checker asks what follows from the supplied evidence. Source reliability and evidence completeness remain separate responsibilities.</div>
+  <div class="concept"><b>Multiple sentences vs. multiple documents</b>Connecting facts inside one source is different from assembling a proof across sources. The maximum rule assumes one source can supply the whole proof.</div>
+  <div class="concept"><b>Rationale vs. faithful explanation</b>Inspect the cited evidence and test what changes when that evidence changes.</div>
+  <div class="concept"><b>A benchmark name vs. an evaluation protocol</b>Check the version, data used for training, thresholds, and averaging method before comparing scores.</div>
+
+  <div class="summary">
+    <h2>What I'm Taking Away</h2>
+    <ul>
+      <li>Small models can be useful readers of evidence when their training examples target the right mistakes.</li>
+      <li>One unsupported detail can invalidate a sentence that otherwise looks completely reasonable.</li>
+      <li>Explanation-producing verifiers and multi-hop training have been explored by 2026.</li>
+      <li>The experiments I still want concern faithful evidence use, cross-document connections, and cost under realistic retrieval.</li>
+    </ul>
+  </div>
+
+  <p class="closing">I started this paper wanting a cheaper fact-checker. I ended up wanting a checker that can point to the exact place where the evidence runs out. That feels like a useful kind of intelligence: knowing how far a document lets you go, and stopping there.</p>
+
+  <p class="source-note">Based on my MiniCheck reading notes and the linked primary papers. Follow-up research checked through November 29, 2026. ThinknCheck and the cross-benchmark robustness study are cited as preprints. Reported results retain their original experimental settings; proposed experiments are suggestions, not new findings.</p>
+
+  <h2>Next on My Reading List</h2>
+  <p>I'd follow the two questions from the notes in this order:</p>
+
+  <ol class="reading-list">
+    <li><a href="https://aclanthology.org/2025.naacl-long.258/">FactCG: Enhancing Fact Checkers with Graph-Based Multi-Hop Data</a> — Lei et al., NAACL 2025.<span class="detail">Start with the closest continuation of MiniCheck's data idea: use context graphs to construct harder reasoning exercises.</span></li>
+    <li><a href="https://aclanthology.org/2026.acl-long.1468/">Teaching Language Models to Check Grounded Claim Factuality with Human Test-Taking Strategies</a> — Ye, Santos-Rodriguez, and Simpson, ACL 2026.<span class="detail">For structured checking procedures, rationale generation, and the cost of reasoning.</span></li>
+    <li><a href="https://arxiv.org/abs/2604.01652">ThinknCheck: Grounded Claim Verification with Compact, Reasoning-Driven, and Interpretable Models</a> — Rao, Han, and Callison-Burch, April 2026 preprint.<span class="detail">For a compact model that reasons before giving a verdict. Read the development-data training setup alongside the headline score.</span></li>
+    <li><a href="https://aclanthology.org/2020.findings-emnlp.309/">HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification</a> — Jiang et al., Findings of EMNLP 2020.<span class="detail">An older but essential reference for evidence chains across documents and what single-document checking misses.</span></li>
+    <li><a href="https://arxiv.org/abs/2305.13117">AVeriTeC: A Dataset for Real-world Claim Verification with Evidence from the Web</a> — Schlichtkrull, Guo, and Vlachos, NeurIPS 2023.<span class="detail">For real claims, question–answer evidence, and justifications that connect evidence to verdicts. Pair it with the linked 2025 shared task.</span></li>
+    <li><a href="https://arxiv.org/abs/2608.25934">How Robust Are Automated Fact-Checking Systems? A Cross-Benchmark Evaluation</a> — Usmanova et al., August 2026 preprint.<span class="detail">Read last to pressure-test the whole plan: how much survives a different domain, a different metric, and imperfect retrieval?</span></li>
+  </ol>
+</article>
+<p class="paper-link">Original paper: <a href="https://aclanthology.org/2024.emnlp-main.499/">https://aclanthology.org/2024.emnlp-main.499/</a></p>
+</body>
+</html>
