@@ -38,3 +38,13 @@ python3 scripts/publish.py ~/Desktop/paper/my_post.html \
 Start with a clean working tree. The script writes the article under `posts/`, updates `posts.json`, rebuilds the homepage, and commits all working-tree changes. With `--no-push`, you can review the result locally before running `git push`. Without that flag, the script pushes automatically.
 
 To change the homepage or its tabs, edit `INDEX_TEMPLATE` in [scripts/publish.py](scripts/publish.py) and run `python3 scripts/publish.py --rebuild`. This regenerates `index.html` without committing or publishing. The interview checklist lives in its own file and survives a rebuild.
+
+## Edit the interview checklist
+
+`checklist.html` is generated from the files in [checklist/](checklist/), with one JSON file per tab. Edit those, then run:
+
+```sh
+python3 scripts/build_checklist.py
+```
+
+To add a tab, run `python3 scripts/build_checklist.py new <id> <label>` and fill in the file it creates. See [checklist/README.md](checklist/README.md) for the fields, and why question ids must never change.
