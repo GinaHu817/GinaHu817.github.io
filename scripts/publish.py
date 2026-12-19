@@ -168,7 +168,7 @@ INDEX_TEMPLATE = """<!doctype html>
 {items}
   </section>
   <section id="checklist-panel" role="tabpanel" aria-labelledby="checklist-tab" hidden>
-    <iframe title="Agent and LLM interview checklist in Chinese" lang="zh-CN"></iframe>
+    <iframe title="Interview checklists in Chinese" lang="zh-CN"></iframe>
   </section>
 </main>
 <script>
@@ -193,7 +193,7 @@ INDEX_TEMPLATE = """<!doctype html>
       tab.setAttribute('aria-selected', String(index === next));
       panels[index].hidden = index !== next;
     }});
-    document.title = next === 1 ? "Agent & LLM Interview Checklist · Gina's Notes" : paperTitle;
+    document.title = next === 1 ? "Interview Checklist · Gina's Notes" : paperTitle;
     if (previous !== -1) window.scrollTo(0, next === 0 ? paperScroll : 0);
   }}
 

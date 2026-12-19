@@ -11,6 +11,16 @@ When the user says "post my blog" / gives a new HTML file (usually in ~/Desktop/
    updates `posts.json` + `index.html`, commits, and pushes. Pages redeploys in ~1 min.
 3. Report the live URL to the user.
 
+## Interview checklist
+- `checklist.html` is generated. Never edit it directly: edit `checklist/tracks/<id>.json` (content),
+  `checklist/themes.json` (colours) or `checklist/template/` (shared page, CSS, JS), then run
+  `python3 scripts/build_checklist.py`.
+- New tab: `python3 scripts/build_checklist.py new <id> <label>`, then fill in the generated JSON.
+- New question: append to a section with a new unique `id` (e.g. `q51`). Never renumber, reuse or
+  change existing question or track ids — saved progress and notes in users' browsers are keyed by them.
+- Keep the storage/backup prefix `agent-llm-checklist-v1` in `app.js` and the build script; changing it orphans saved notes.
+- Field reference: `checklist/README.md`.
+
 ## Notes
 - Do not commit paper PDFs (copyright) — link to the paper instead.
 - Post HTML is expected to use: `.tag`, `<h1>`, `.subtitle`, `.meta` (these feed the index card).
