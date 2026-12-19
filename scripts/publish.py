@@ -87,37 +87,136 @@ INDEX_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{site}</title>
-<meta name="description" content="{tagline}">
+<meta name="description" content="{tagline} Practice 100 interview questions about AI agents and language models.">
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ background: #fafaf8; font-family: Georgia, serif; color: #1a1a1a; padding: 56px 20px; }}
-  .wrap {{ max-width: 680px; margin: 0 auto; }}
-  header {{ margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid #e5e5e5; }}
-  h1 {{ font-size: 34px; margin-bottom: 10px; color: #111; }}
-  .tagline {{ font-size: 17px; color: #555; font-style: italic; }}
-  .links {{ margin-top: 14px; font-family: system-ui, sans-serif; font-size: 13px; }}
-  .links a {{ color: #4361ee; text-decoration: none; margin-right: 14px; }}
-  .post {{ display: block; text-decoration: none; color: inherit; padding: 22px 0; border-bottom: 1px solid #eee; }}
-  .post:hover h2 {{ color: #4361ee; }}
+  :root {{ --bar-height: 60px; --blue: #3452cc; --ink: #1c2431; }}
+  body {{ background: #fafaf8; font-family: Georgia, serif; color: #1a1a1a; }}
+  [hidden] {{ display: none !important; }}
+  a:focus-visible, [tabindex]:focus-visible {{
+    outline: 3px solid #d69638; outline-offset: 3px; border-radius: 5px;
+  }}
+  .site-bar {{
+    position: sticky; top: 0; z-index: 2; height: var(--bar-height);
+    background: #fff; border-bottom: 1px solid #e4e7eb;
+    font: 550 14px/1.3 system-ui, sans-serif; color: var(--ink);
+  }}
+  .bar-content {{
+    height: 100%; width: min(1160px, calc(100% - 80px)); margin: auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }}
+  .site-bar a {{ color: inherit; text-decoration: none; white-space: nowrap; }}
+  .sections {{ display: flex; align-items: center; gap: 5px; }}
+  .sections a {{ padding: 10px 16px; color: #505a68; border-radius: 9px; }}
+  .sections a:hover {{ background: #f2f4f7; color: var(--ink); }}
+  .sections a[aria-selected="true"] {{ background: var(--ink); color: #fff; }}
+  .profile {{ display: flex; align-items: center; gap: 5px; font-size: 13px; }}
+  .profile:hover {{ color: var(--blue); }}
+  .wrap {{ max-width: 728px; margin: 0 auto; padding: 52px 24px 64px; }}
+  .intro {{ margin-bottom: 10px; padding-bottom: 24px; border-bottom: 1px solid #dededb; }}
+  h1 {{ font-size: clamp(31px, 4vw, 39px); margin-bottom: 10px; color: #111; letter-spacing: -.7px; }}
+  .tagline {{ font-size: 17px; line-height: 1.5; color: #555; font-style: italic; }}
+  .post {{ display: block; text-decoration: none; color: inherit; padding: 24px 0; border-bottom: 1px solid #e5e5e2; scroll-margin-top: var(--bar-height); }}
+  .post:hover h2, .post:focus-visible h2 {{ color: var(--blue); }}
   .tag {{ font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
-          text-transform: uppercase; color: #4361ee; margin-bottom: 8px; }}
+          text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }}
   h2 {{ font-size: 22px; line-height: 1.3; margin-bottom: 8px; color: #111; transition: color .15s; }}
-  .sub {{ font-size: 16px; color: #555; line-height: 1.55; margin-bottom: 8px; }}
-  .meta {{ font-family: system-ui, sans-serif; font-size: 12px; color: #999; }}
-  .empty {{ color: #888; font-style: italic; }}
+  .sub {{ font-size: 16px; color: #555; line-height: 1.55; margin-bottom: 9px; }}
+  .meta {{ font-family: system-ui, sans-serif; font-size: 12px; color: #6b7078; }}
+  .empty {{ color: #666; font-style: italic; }}
+  #checklist-panel {{ height: calc(100vh - var(--bar-height)); height: calc(100dvh - var(--bar-height)); }}
+  #checklist-panel iframe {{ width: 100%; height: 100%; display: block; border: 0; background: #f6f7f3; }}
+  @media (max-width: 1100px) {{ .bar-content {{ width: calc(100% - 48px); }} }}
+  @media (max-width: 860px) {{ .bar-content {{ width: calc(100% - 40px); max-width: 760px; }} }}
+  @media (max-width: 640px) {{
+    :root {{ --bar-height: 52px; }}
+    .bar-content {{ width: calc(100% - 28px); }}
+    .sections {{ gap: 2px; font-size: 13px; }}
+    .sections a {{ padding: 9px 11px; }}
+    .profile {{ font-size: 12px; gap: 3px; }}
+    .wrap {{ padding: 34px 20px 40px; }}
+    .intro {{ margin-bottom: 4px; padding-bottom: 20px; }}
+    .post {{ padding: 21px 0; }}
+    h2 {{ font-size: 21px; }}
+  }}
+  @media (max-width: 380px) {{
+    .bar-content {{ width: calc(100% - 20px); gap: 4px; }}
+    .sections a {{ font-size: 12px; padding-inline: 8px; }}
+    .profile svg {{ display: none; }}
+  }}
+  @media print {{ .site-bar {{ display: none; }} .wrap {{ padding: 0; }} .post {{ break-inside: avoid; }} }}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>{site}</h1>
-    <p class="tagline">{tagline}</p>
-    <div class="links"><a href="https://github.com/GinaHu817">GitHub</a></div>
-  </header>
-  <main>
+<header class="site-bar">
+  <div class="bar-content">
+    <div class="sections" role="tablist" aria-label="Site sections">
+      <a id="papers-tab" role="tab" href="./" aria-selected="true" aria-controls="papers-panel">Paper Notes</a>
+      <a id="checklist-tab" role="tab" href="checklist.html" aria-selected="false" aria-controls="checklist-panel">Interview Checklist</a>
+    </div>
+    <a class="profile" href="https://github.com/GinaHu817">GitHub
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg>
+    </a>
+  </div>
+</header>
+<main>
+  <section class="wrap" role="tabpanel" id="papers-panel" aria-labelledby="papers-tab">
+    <header class="intro">
+      <h1>{site}</h1>
+      <p class="tagline">{tagline}</p>
+    </header>
 {items}
-  </main>
-</div>
+  </section>
+  <section id="checklist-panel" role="tabpanel" aria-labelledby="checklist-tab" hidden>
+    <iframe title="Agent and LLM interview checklist in Chinese" lang="zh-CN"></iframe>
+  </section>
+</main>
+<script>
+  // Use plain links until JavaScript runs. The checklist keeps its own scroll and input state.
+  const tabs = Array.from(document.querySelectorAll('.sections [role="tab"]'));
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const checklist = panels[1].querySelector('iframe');
+  const checklistURL = tabs[1].href;
+  const paperTitle = document.title;
+  let paperScroll = 0;
+  let active = -1;
+
+  function showSection() {{
+    const next = location.hash === '#checklist' ? 1 : 0;
+    if (next === active) return;
+    const previous = active;
+    if (previous === 0) paperScroll = window.scrollY;
+    active = next;
+    if (next === 1 && !checklist.hasAttribute('src')) checklist.src = checklistURL;
+    tabs.forEach((tab, index) => {{
+      tab.tabIndex = index === next ? 0 : -1;
+      tab.setAttribute('aria-selected', String(index === next));
+      panels[index].hidden = index !== next;
+    }});
+    document.title = next === 1 ? "Agent & LLM Interview Checklist · Gina's Notes" : paperTitle;
+    if (previous !== -1) window.scrollTo(0, next === 0 ? paperScroll : 0);
+  }}
+
+  tabs[0].href = '#papers';
+  tabs[1].href = '#checklist';
+  tabs.forEach((tab, index) => {{
+    tab.addEventListener('keydown', event => {{
+      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End', ' '];
+      if (!keys.includes(event.key)) return;
+      event.preventDefault();
+      let target = index;
+      if (event.key === 'Home') target = 0;
+      if (event.key === 'End') target = tabs.length - 1;
+      if (event.key.startsWith('Arrow')) target = 1 - index;
+      tabs[target].focus({{ preventScroll: true }});
+      tabs[target].click();
+    }});
+  }});
+  window.addEventListener('hashchange', showSection);
+  window.addEventListener('pageshow', showSection);
+  showSection();
+</script>
 </body>
 </html>
 """
