@@ -46,5 +46,13 @@
     "tag": "Paper Notes · AI",
     "date": "2026-11-29",
     "date_display": "November 2026 · 14 min read"
+  },
+  {
+    "slug": "react",
+    "title": "ReAct: The Moment a Language Model Gets to Check the World",
+    "subtitle": "A model makes a plan, tries an action, and discovers that reality has opinions. I followed ReAct's feedback loop from Wikipedia to the agent benchmarks I want to try next.",
+    "tag": "Paper Notes · AI",
+    "date": "2026-12-21",
+    "date_display": "December 2026 · 14 min read"
   }
 ]

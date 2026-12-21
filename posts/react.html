@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReAct: The Moment a Language Model Gets to Check the World · Gina's Paper Notes</title>
+<meta name="description" content="A model makes a plan, tries an action, and discovers that reality has opinions. I followed ReAct&#x27;s feedback loop from Wikipedia to the agent benchmarks I want to try next.">
+<style>
+  .site-nav { max-width: 680px; margin: 0 auto 28px; font-family: system-ui, sans-serif; font-size: 13px; }
+  .site-nav a { color: #4361ee; text-decoration: none; }
+  .site-nav a:hover { text-decoration: underline; }
+  .paper-link { max-width: 680px; margin: 0 auto 0; font-family: system-ui, sans-serif; font-size: 13px; }
+</style>
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">&larr; All paper notes</a></nav>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #fafaf8;
+    font-family: 'Georgia', serif;
+    color: #1a1a1a;
+    padding: 40px 20px;
+  }
+  .post {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .tag {
+    font-family: system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #4361ee;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 12px;
+    color: #111;
+  }
+  .subtitle {
+    font-size: 18px;
+    color: #555;
+    font-style: italic;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .meta {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 36px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  p {
+    font-size: 17px;
+    line-height: 1.8;
+    margin-bottom: 22px;
+    color: #222;
+  }
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 40px 0 14px;
+    color: #111;
+  }
+  h3 {
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin: 28px 0 10px;
+    color: #333;
+  }
+  ul, ol {
+    margin: 0 0 22px 24px;
+  }
+  li {
+    font-size: 17px;
+    line-height: 1.75;
+    margin-bottom: 8px;
+    color: #222;
+  }
+  .callout {
+    background: #eef2ff;
+    border-left: 4px solid #4361ee;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 24px 0;
+    font-size: 16px;
+    line-height: 1.7;
+    color: #1e3a8a;
+  }
+  .aside {
+    background: #fff8e6;
+    border-left: 4px solid #f2a900;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 24px 0;
+    font-size: 16px;
+    line-height: 1.7;
+    color: #6b4a00;
+  }
+  .concept {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 15px;
+    line-height: 1.7;
+    border: 1px solid #e5e5e5;
+  }
+  .concept b {
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #4361ee;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .concept ul { margin: 6px 0 0 20px; }
+  .concept li { font-size: 15px; margin-bottom: 2px; }
+  .summary {
+    background: #111;
+    color: #eee;
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin: 28px 0;
+  }
+  .summary h2 { color: #fff; margin-top: 0; }
+  .summary li { color: #ddd; font-size: 16px; }
+  .closing {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e5e5;
+    font-size: 15px;
+    color: #666;
+    font-style: italic;
+    line-height: 1.8;
+  }
+  code {
+    font-family: monospace;
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #334155;
+  }
+</style>
+<style>
+  .post a { color: #4361ee; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .meta { color: #737373; }
+  .loop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 24px 0 10px; }
+  .loop div { background: #fff; border: 1px solid #e5e5e5; border-top: 3px solid #4361ee; border-radius: 8px; padding: 14px; font: 14px/1.65 system-ui, sans-serif; }
+  .loop strong { display: block; color: #1e3a8a; margin-bottom: 5px; }
+  .loop-note { text-align: center; font: 13px/1.7 system-ui, sans-serif; color: #666; margin-bottom: 24px; }
+  .trajectory { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 18px; margin: 24px 0; }
+  .trajectory p { font-size: 16px; margin-bottom: 12px; }
+  .trajectory p:last-child { margin-bottom: 0; }
+  .trajectory .observation { background: #eef2ff; border-radius: 5px; padding: 9px 12px; }
+  .table-wrap { overflow-x: auto; margin: 22px 0; }
+  table { width: 100%; border-collapse: collapse; font: 14px/1.65 system-ui, sans-serif; }
+  caption { text-align: left; font-weight: 700; margin-bottom: 10px; color: #333; }
+  th, td { padding: 12px 10px; border-bottom: 1px solid #e5e5e5; text-align: left; vertical-align: top; }
+  thead th { background: #eef2ff; color: #1e3a8a; }
+  tbody th { font-weight: 600; }
+  .results td { font-variant-numeric: tabular-nums; }
+  .results .highlight { background: #eef2ff; }
+  .source-note { font: 13px/1.75 system-ui, sans-serif; color: #666; }
+  .reading-list li { margin-bottom: 14px; }
+  .reading-list .detail { display: block; font-size: 15px; color: #555; }
+  .summary ul { margin-bottom: 0; }
+  @media (max-width: 520px) {
+    h1 { font-size: 28px; }
+    .loop { grid-template-columns: 1fr; }
+    th, td { padding: 9px 7px; }
+    .benchmark-table, .benchmark-table tbody { display: block; }
+    .benchmark-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .benchmark-table tr { display: block; margin-bottom: 14px; border: 1px solid #e5e5e5; border-radius: 8px; overflow: hidden; }
+    .benchmark-table th, .benchmark-table td { display: block; padding: 10px 12px; }
+    .benchmark-table tbody th { background: #eef2ff; }
+    .benchmark-table td:last-child { border-bottom: 0; }
+    .benchmark-table td::before { content: attr(data-label); display: block; font-weight: 700; font-size: 12px; color: #555; margin-bottom: 3px; }
+  }
+</style>
+
+<article class="post">
+  <div class="tag">Paper Notes · AI</div>
+  <h1>ReAct: The Moment a Language Model Gets to Check the World</h1>
+  <div class="subtitle">A model makes a plan, tries an action, and discovers that reality has opinions. I followed ReAct's feedback loop from Wikipedia to the agent benchmarks I want to try next.</div>
+  <div class="meta">December 2026 &nbsp;·&nbsp; 14 min read</div>
+
+  <p>Imagine asking someone to find a mug in your kitchen. They explain, beautifully, that mugs are usually in cupboards. Then they keep explaining. Meanwhile, the mug is sitting by the sink.</p>
+
+  <p>At some point, intelligence needs to open a cupboard.</p>
+
+  <p>That is what made <a href="https://arxiv.org/abs/2210.03629"><em>ReAct: Synergizing Reasoning and Acting in Language Models</em></a> click for me. Shunyu Yao and colleagues first released it in 2022, before its ICLR 2023 publication. The idea is to interleave language-based reasoning with actions and the observations those actions produce. A model can use a plan to choose a tool, then use the tool's result to revise the plan.</p>
+
+  <p>After <a href="minicheck.html">MiniCheck</a>, I was thinking about whether evidence supports an answer. ReAct moves that question inside the process: what evidence should the model go and get <em>before deciding what to do next</em>?</p>
+
+  <h2>Two Half-Solutions Looking for Each Other</h2>
+
+  <p>My notes begin with the limitations of two baselines. The paper's <strong>reason-only</strong> setup uses chain-of-thought prompting: generate intermediate reasoning and then an answer, using the model's internal knowledge. If an early factual premise is wrong, a very orderly explanation can carry that mistake all the way to the conclusion. Excellent organization. Unfortunate destination.</p>
+
+  <p>The <strong>act-only</strong> setup has tools and receives observations, but omits the explicit natural-language reasoning traces. That can make it harder to keep track of subgoals, combine facts, or recover when an action does not work. “Can call search” doesn't tell us whether the agent knows what to search for next.</p>
+
+  <div class="concept"><b>A baseline is an experimental choice</b>“Reason-only” means no external tools in this comparison. “Act-only” means no explicit reasoning text in the trajectory. It does not mean the underlying model performs no internal computation or inference.</div>
+
+  <p>The name combines <strong>reasoning + acting</strong>. ReAct joins these capabilities in a feedback loop: reasoning helps steer the actions, and actions bring back information the model could not safely assume. The useful part is what happens when the observation disagrees with the plan.</p>
+
+  <h2>Thought → Action → Observation → Try Again</h2>
+
+  <div class="loop" aria-label="ReAct repeats a loop of planning, acting, and observing">
+    <div><strong>01 · Thought</strong>Track the goal, summarize relevant evidence, or choose a next step.</div>
+    <div><strong>02 · Action</strong>Issue a domain-specific command, such as searching a page or opening a container.</div>
+    <div><strong>03 · Observation</strong>Read the result returned by the tool or environment.</div>
+  </div>
+  <div class="loop-note">The new observation becomes context for the next decision. Repeat until a stopping condition is met.</div>
+
+  <p>A small invented example makes the distinction easier to see. These are illustrative task summaries, not a transcript from the paper or a model run:</p>
+
+  <div class="trajectory">
+    <p><strong>Goal:</strong> Put a clean mug in the cupboard.</p>
+    <p><strong>Thought:</strong> Find a mug, clean it, then put it away.</p>
+    <p><strong>Action:</strong> Inspect the counter.</p>
+    <p class="observation"><strong>Observation:</strong> No mug is on the counter.</p>
+    <p><strong>Thought:</strong> Check the sink next.</p>
+    <p><strong>Action:</strong> Inspect the sink.</p>
+    <p class="observation"><strong>Observation:</strong> A dirty mug is in the sink.</p>
+    <p><strong>Next requirement:</strong> Clean that mug and verify the result before putting it away.</p>
+  </div>
+
+  <p>The observation comes from the environment. Writing “the mug is clean” in a thought does not clean it. Writing an action does not prove it succeeded, either. The next decision should depend on what actually came back.</p>
+
+  <p>In the paper's formulation, a thought extends the language context without changing the external environment. An executable action can retrieve evidence or change the environment. The trajectory gives the model a kind of working notebook: the goal, what it has tried, and what it has learned. That notebook is carried in context; it isn't automatically permanent memory.</p>
+
+  <p>And ReAct doesn't require a speech before every click. The knowledge tasks use dense thought–action–observation sequences. The decision-making tasks allow <strong>sparse thoughts</strong>, appearing when planning, tracking progress, or handling an exception is useful. Sometimes the sensible next step is simply the next action. (<a href="https://arxiv.org/html/2210.03629v3#S2">Section 2</a>.)</p>
+
+  <h2>A Few Examples Can Teach the Shape of the Job</h2>
+
+  <p>The main experiments prompt a frozen language model with a few demonstrations containing thoughts, actions, and observations. They aren't training a new model from scratch for each environment. A demonstration teaches the model how the task is expressed and what useful progress looks like.</p>
+
+  <p>For the Wikipedia experiments, the tool interface is deliberately small: <code>search[entity]</code> finds a page, <code>lookup[string]</code> locates matching text within it, and <code>finish[answer]</code> ends the task. That makes retrieval itself a sequence of decisions. If a search returns the wrong entity or no useful passage, the agent has to change course.</p>
+
+  <p>In household tasks, the useful demonstrations include goal decomposition, subgoal tracking, and commonsense about likely object locations. My notes say “give three examples,” but there is a detail worth preserving: the authors annotate three trajectories per ALFWorld task type, then construct prompts using ordered pairs of those trajectories. The distinction matters when we describe how much demonstration context an agent receives.</p>
+
+  <div class="aside">A successful demonstration is powerful guidance. It is also a possible crutch. I would want to know whether the agent handles a different arrangement of objects or a different kind of goal, rather than only a close cousin of its example.</div>
+
+  <h2>The Original Four Benchmarks Ask Different Questions</h2>
+
+  <p>My notes end with “next step: benchmarks???” Before collecting newer names, I wanted to understand the jobs the original paper was already testing.</p>
+
+  <div class="table-wrap">
+    <table class="benchmark-table">
+      <caption>ReAct's original evaluation environments</caption>
+      <thead><tr><th scope="col">Benchmark</th><th scope="col">What the agent must do</th><th scope="col">What the score means</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="https://hotpotqa.github.io/">HotpotQA</a><br>Multi-hop QA</th><td data-label="Task">Connect information across Wikipedia passages. ReAct starts with the question and retrieves evidence through its API.</td><td data-label="Scoring">ReAct reports answer exact match. The full benchmark also evaluates supporting facts and joint answer/evidence performance. An answer score alone doesn't establish a correct evidence chain.</td></tr>
+        <tr><th scope="row"><a href="https://fever.ai/dataset/fever.html">FEVER</a><br>Claim verification</th><td data-label="Task">Predict SUPPORTS, REFUTES, or NOT ENOUGH INFO using Wikipedia evidence. Small wording changes can change the label.</td><td data-label="Scoring">ReAct reports label accuracy. Evidence-aware FEVER evaluation also requires appropriate supporting evidence for supported/refuted claims; that is stricter than getting the label right.</td></tr>
+        <tr><th scope="row"><a href="https://alfworld.github.io/">ALFWorld</a><br>Household interaction</th><td data-label="Task">Navigate a text environment, find objects, and complete goals such as cleaning, heating, or placing them. Tests exploration and subgoal tracking.</td><td data-label="Scoring">Task success. ReAct uses 134 unseen evaluation games. The text interface abstracts away much of the perception and motor control a physical robot would need.</td></tr>
+        <tr><th scope="row"><a href="https://webshop-pnlp.github.io/">WebShop</a><br>Simulated shopping</th><td data-label="Task">Search a product catalog, inspect descriptions and options, and select a product satisfying the request.</td><td data-label="Scoring">An attribute-matching score and an all-requirements success rate. Partial credit can improve while complete success remains low. This is a controlled environment, not live retail checkout.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>There is another easy trap here: FEVER's evidence is tied to a Wikipedia snapshot, and HotpotQA's answers reflect its construction data. Fetching a live page doesn't automatically make an old benchmark label current. For reproduction, I would record the corpus or retrieval date alongside the task split.</p>
+
+  <h2>The Results Are More Interesting Than “ReAct Wins”</h2>
+
+  <p>The detail I underlined in my notes: <strong>plain ReAct beats plain CoT on FEVER but trails it on HotpotQA</strong>. The paper's historical PaLM-540B comparison makes the trade-off visible:</p>
+
+  <div class="table-wrap">
+    <table class="results">
+      <caption>Selected rows from ReAct, Table 1 (%)</caption>
+      <thead><tr><th scope="col">Prompt method</th><th scope="col">HotpotQA<br>Exact match</th><th scope="col">FEVER<br>Label accuracy</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">CoT</th><td>29.4</td><td>56.3</td></tr>
+        <tr><th scope="row">Act-only</th><td>25.7</td><td>58.9</td></tr>
+        <tr><th scope="row">ReAct</th><td>27.4</td><td>60.9</td></tr>
+        <tr class="highlight"><th scope="row">ReAct → CoT-SC</th><td>35.1</td><td>62.0</td></tr>
+        <tr class="highlight"><th scope="row">CoT-SC → ReAct</th><td>34.2</td><td>64.6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="source-note">Historical results under the paper's prompting setup, not a current leaderboard. CoT-SC samples multiple reasoning paths and votes on their final answers. The hybrid methods use additional computation. <a href="https://arxiv.org/html/2210.03629v3#S3">Source: Section 3.</a></p>
+
+  <p>On a verification task, obtaining the right fact can settle a distinction that internal recall misses. On a multi-hop question, retrieval can still fail, and the interleaved format can make the reasoning less flexible. The paper's error analysis finds both retrieval problems and repetitive loops. Better access to information doesn't remove the need to use it well.</p>
+
+  <p>The hybrid designs are a nice piece of experimental judgment. <strong>ReAct → CoT-SC</strong> falls back to self-consistency when interaction has not produced an answer within a step limit. <strong>CoT-SC → ReAct</strong> retrieves when fewer than half the sampled answers agree on the most common answer. That agreement is a switching heuristic; a majority can still share the same misconception.</p>
+
+  <p>The interactive tasks tell a complementary story. On WebShop, ReAct's success rate is <strong>40.0%</strong> versus <strong>30.1%</strong> for act-only. On ALFWorld, the paper reports <strong>57%</strong> average success across its prompt configurations and <strong>71%</strong> for the best configuration. I would keep “average” and “best” attached to those numbers. Picking a favorable prompt is different from getting that performance reliably. (<a href="https://arxiv.org/html/2210.03629v3#S4">Tables 3–4</a>.)</p>
+
+  <p>There are also initial fine-tuning experiments using successful generated trajectories. ReAct is a promising training format in that study, connecting neatly to the adaptation questions from my <a href="lora.html">LoRA post</a>. These experiments support further investigation; they don't establish one universally best training recipe.</p>
+
+  <h2>A Readable Trace Is Useful. It Still Needs Testing.</h2>
+
+  <p>I like the inspectability argument in my notes. If an agent is stuck, its intermediate record can expose a wrong assumption or a forgotten subgoal. The paper even demonstrates human correction by editing thoughts. That gives us a practical debugging surface.</p>
+
+  <p>It does not automatically give us a faithful account of all the model's internal computation, permanent reliability, or guaranteed alignment. The question is whether changing the relevant information changes the next action appropriately.</p>
+
+  <p>A later study, <a href="https://arxiv.org/abs/2405.13966"><em>On the Brittle Foundations of ReAct Prompting for Agentic Large Language Models</em></a> (2024 preprint), tests variations in ALFWorld prompts and finds strong sensitivity to exemplar–task similarity. Its results challenge a simple explanation that interleaved reasoning alone causes the gains. I take that as a reason to vary demonstrations and run ablations, with conclusions limited to the tested models and environments.</p>
+
+  <div class="callout">The diagnostic question I'd ask: after an unexpected observation, does the agent revise its behavior, or merely write a convincing sentence about revising it?</div>
+
+  <h2>Next Step: Which Agent Benchmark Would I Actually Use?</h2>
+
+  <p>By December 2026, “agent benchmark” covers several different jobs. Some systems find an answer; others must leave an application, file, or database in the right state. I would choose the environment by the capability I want to study.</p>
+
+  <div class="table-wrap">
+    <table class="benchmark-table">
+      <caption>A focused map of benchmark families, checked December 21, 2026</caption>
+      <thead><tr><th scope="col">Benchmark family</th><th scope="col">Environment and characteristic challenge</th><th scope="col">Evaluation and practical limit</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="https://webarena.dev/og/">WebArena</a> / <a href="https://jykoh.com/vwa">VisualWebArena</a></th><td data-label="Environment">Self-hosted websites with stateful, multi-step tasks. Original WebArena has 812 tasks; VisualWebArena adds 910 tasks requiring visual understanding. Useful for navigation, planning, and grounding instructions in interface elements.</td><td data-label="Evaluation / limit">Functional answer/state checks permit multiple valid paths. Pin the observation interface: screenshots, DOM, and accessibility trees expose different information. A text-only result doesn't establish visual competence.</td></tr>
+        <tr><th scope="row"><a href="https://osworld-v2.xlang.ai/">OSWorld 2.0</a></th><td data-label="Environment">108 long-horizon computer workflows across apps, files, and self-hosted websites. Tasks include hidden state, conflicting sources, and information arriving during execution. A demanding test of maintaining and updating a plan.</td><td data-label="Evaluation / limit">Binary completion plus checkpoint-based partial credit. Report both with the step budget. This is a new task suite; don't compare its percentages directly with original OSWorld or OSWorld-Verified scores.</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2506.07982">τ²-bench</a> / <a href="https://github.com/sierra-research/tau2-bench">τ-bench releases</a></th><td data-label="Environment">Customer-service conversations with tools and domain policies. The 2025 τ² paper adds a telecom environment where the simulated user and agent both act. Tests coordination as well as tool selection.</td><td data-label="Evaluation / limit">Task reward checks specified outcomes and requirements; repeated trials probe reliability. Pin the user simulator, domain, judges, and release. The repository now includes text, voice, and multilingual evaluations with changed scoring.</td></tr>
+        <tr><th scope="row"><a href="https://www.swebench.com/">SWE-bench Verified</a></th><td data-label="Environment">500 human-filtered repository issues. An agent inspects a codebase and produces a patch. Useful for tool-based debugging, evidence gathering, and checking whether a proposed fix actually works.</td><td data-label="Evaluation / limit">Percentage resolved under the <a href="https://www.swebench.com/SWE-bench/guides/evaluation/">containerized test harness</a>. Test success is concrete but bounded by test coverage. The model, scaffold, tools, and attempt budget jointly affect the score.</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2311.12983">GAIA</a></th><td data-label="Environment">466 assistant questions combining reasoning, browsing, tool use, and sometimes files or multimodal inputs. Useful when the assignment resembles “find this out using whatever resources are needed.”</td><td data-label="Evaluation / limit">Final-answer correctness, with difficulty levels and public/held-out splits. A correct short answer doesn't tell us whether every intermediate step was grounded or efficient. Fix the available tools for a fair comparison.</td></tr>
+        <tr><th scope="row"><a href="https://openai.com/index/browsecomp/">BrowseComp</a></th><td data-label="Environment">1,266 hard-to-find information questions with short, verifiable answers. Emphasizes persistent search, query reformulation, and connecting scattered clues on the web.</td><td data-label="Evaluation / limit">Answer correctness against references. Useful for research persistence, but it doesn't measure arbitrary website manipulation or the quality of a long research report. Live-web changes and browsing budgets affect reproducibility.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The version issue is concrete. <a href="https://osworld-v1.xlang.ai/">Original OSWorld</a> introduced 369 tasks, with a later Verified update. OSWorld 2.0's 108 workflows form a different, longer-horizon suite. And the <a href="https://github.com/sierra-research/tau2-bench/blob/main/RELEASE_NOTES.md">τ-bench repository's October 19, 2026 release notes</a> explicitly say its 2.0 scores are not comparable with 1.x after changes to communication checks, judging, tool lookups, and prompts. A benchmark name without a version can hide a different experiment.</p>
+
+  <h3>Three distinctions I'd keep beside every score</h3>
+
+  <ul>
+    <li><strong>Answer correctness versus task completion.</strong> A search agent can return the right city. A desktop agent must also save the right document in the right place. These require different evaluators.</li>
+    <li><strong>One lucky run versus consistent success.</strong> In <a href="https://arxiv.org/abs/2406.12045">τ-bench</a>, <code>pass^k</code> concerns success across all <code>k</code> repeated trials. Coding's common <code>pass@k</code> concerns at least one success in <code>k</code> attempts. Their directions of meaning differ; check the estimator and treatment of infrastructure errors.</li>
+    <li><strong>The model versus the whole agent.</strong> Record the prompt, memory/scaffold, observation format, tools, limits, and evaluator alongside the model version. More search calls or retries can buy a higher score at a higher cost.</li>
+  </ul>
+
+  <h3>The experiment I'd start with</h3>
+
+  <p>I'd begin with ALFWorld to study planning and recovery, then use WebArena to see whether the behavior survives a richer interface. Keep the underlying model and tool access fixed, and compare act-only prompting, ReAct, and a plan-first agent that updates its plan after observations. Vary the demonstrations instead of reporting only the best prompt.</p>
+
+  <p>Alongside task success, I'd measure tool calls, tokens, elapsed time, invalid actions, and repeated-action loops. For controlled, clearly labeled stress tests, change an object's location or introduce a recoverable tool failure. Then inspect whether the agent updates its next action. A failed task that never encountered the perturbation should not count as evidence about recovery.</p>
+
+  <p>Once that comparison is stable, I'd choose one harder destination: BrowseComp for research persistence, τ²-style tasks for communication and policy constraints, or OSWorld 2.0 for long workflows. A small, well-controlled study would tell me more than one agent scattered across six incompatible leaderboards.</p>
+
+  <h2>Cheat Sheet: The Distinctions I Want to Keep</h2>
+
+  <div class="concept"><b>Thought vs. observation</b>A thought is generated language in the agent's context. An observation is the result returned by the environment. The first can guide a check; the second tells us what the check returned.</div>
+  <div class="concept"><b>Grounding vs. guaranteed truth</b>External evidence gives the agent something to inspect and cite. Retrieval can still be wrong, incomplete, stale, or misinterpreted.</div>
+  <div class="concept"><b>Dense vs. sparse reasoning</b>The agent can interleave thoughts frequently or reserve them for planning and recovery. ReAct accommodates both patterns.</div>
+  <div class="concept"><b>CoT-SC vs. verification</b>Self-consistency aggregates sampled answers. Agreement is useful information, but it isn't an external fact-check.</div>
+
+  <div class="summary">
+    <h2>What I'm Taking Away</h2>
+    <ul>
+      <li>ReAct lets actions change what the model knows, and lets that new information change its next action.</li>
+      <li>The original results show trade-offs: plain ReAct doesn't win every reasoning task, and hybrids can help.</li>
+      <li>Readable trajectories help debugging; robustness needs varied prompts and observable behavior tests.</li>
+      <li>Choose benchmarks by the job, then report the exact version, interface, evaluator, and budget.</li>
+    </ul>
+  </div>
+
+  <p class="closing">I started this paper thinking about a model that can explain a plan. I finished thinking about a model that can notice when the plan has stopped matching reality. The empty cupboard is feedback. A useful agent needs to do something with it.</p>
+
+  <p class="source-note">Based on my ReAct reading notes and the linked primary papers, project pages, and official evaluation documentation. Benchmark descriptions checked through December 21, 2026. Paper results retain their historical settings. The household trace and proposed study are illustrative; no new benchmark runs are claimed.</p>
+
+  <h2>Next on My Reading List</h2>
+  <ol class="reading-list">
+    <li><a href="https://hotpotqa.github.io/">HotpotQA</a> and <a href="https://arxiv.org/abs/1803.05355">FEVER</a> — 2018.<span class="detail">Start with answer/evidence evaluation, then revisit why ReAct's label and answer metrics tell only part of the story.</span></li>
+    <li><a href="https://alfworld.github.io/">ALFWorld</a> — ICLR 2021, and <a href="https://webshop-pnlp.github.io/">WebShop</a> — NeurIPS 2022.<span class="detail">For controlled interaction, subgoal tracking, and the difference between partial reward and completed instructions.</span></li>
+    <li><a href="https://arxiv.org/abs/2405.13966">On the Brittle Foundations of ReAct Prompting for Agentic Large Language Models</a> — 2024 preprint.<span class="detail">Read alongside ReAct to design a stronger test of prompt dependence and generalization.</span></li>
+    <li><a href="https://webarena.dev/og/">WebArena</a> and <a href="https://jykoh.com/vwa">VisualWebArena</a>.<span class="detail">For stateful browser tasks and the additional difficulty of visual grounding.</span></li>
+    <li><a href="https://arxiv.org/abs/2506.07982">τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment</a> — Barres et al., 2025.<span class="detail">For agents that must guide a user as well as operate tools. Read the current release notes before reproducing scores.</span></li>
+    <li><a href="https://osworld-v2.xlang.ai/">OSWorld 2.0: Benchmarking Computer-Use Agents on Long-Horizon Real-World Tasks</a> — 2026.<span class="detail">For the next scale of the feedback-loop problem: maintaining constraints and recovering state over long workflows.</span></li>
+    <li><a href="https://arxiv.org/abs/2311.12983">GAIA</a>, <a href="https://openai.com/index/browsecomp/">BrowseComp</a>, and the <a href="https://www.swebench.com/SWE-bench/guides/evaluation/">SWE-bench evaluation guide</a>.<span class="detail">Choose the branch that matches your agent: general assistance, persistent web research, or repository repair.</span></li>
+  </ol>
+</article>
+<p class="paper-link">Original paper: <a href="https://arxiv.org/abs/2210.03629">https://arxiv.org/abs/2210.03629</a></p>
+</body>
+</html>
