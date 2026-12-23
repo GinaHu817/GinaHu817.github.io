@@ -25,6 +25,7 @@ When the user says "post my blog" / gives a new HTML file (usually in ~/Desktop/
 - `leetcode.html` is hand-edited (no build step). One topic = one tab in `.topics` + one `<div role="tabpanel">`
   containing a `.cnt`, a `<progress>` and a `.list` of checkboxes. Prefix ids with the topic (`tree-...`).
 - Keep the storage key `leetcode-review-v1`; checkmarks are keyed by LeetCode number.
+- Section notes are saved under `leetcode-review-v1:note:<data-note>`. Never rename an existing `data-note`; it orphans the saved note.
 
 ## Notes
 - Do not commit paper PDFs (copyright) — link to the paper instead.

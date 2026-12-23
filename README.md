@@ -52,4 +52,4 @@ To add a tab, run `python3 scripts/build_checklist.py new <id> <label>` and fill
 
 ## Edit the LeetCode review
 
-Edit [leetcode.html](leetcode.html) directly. Each topic is one tab in `.topics` plus a matching `<div role="tabpanel">`. Checkmarks are saved in the browser by LeetCode number. The checklist backup does not include them.
+Edit [leetcode.html](leetcode.html) directly. Each topic is one tab in `.topics` plus a matching `<div role="tabpanel">`. Checkmarks are saved in the browser by LeetCode number, and each section has a note box saved the same way. The checklist backup does not include either of them.
