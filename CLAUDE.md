@@ -26,6 +26,7 @@ When the user says "post my blog" / gives a new HTML file (usually in ~/Desktop/
   containing a `.cnt`, a `<progress>` and a `.list` of checkboxes. Prefix ids with the topic (`tree-...`).
 - Keep the storage key `leetcode-review-v1`; checkmarks are keyed by LeetCode number.
 - Section notes are saved under `leetcode-review-v1:note:<data-note>`. Never rename an existing `data-note`; it orphans the saved note.
+- Backup files are JSON (`app: leetcode-review`, `version: 1`). Keep old versions importable if the format changes.
 
 ## Notes
 - Do not commit paper PDFs (copyright) — link to the paper instead.
