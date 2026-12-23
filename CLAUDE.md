@@ -21,6 +21,11 @@ When the user says "post my blog" / gives a new HTML file (usually in ~/Desktop/
 - Keep the storage/backup prefix `agent-llm-checklist-v1` in `app.js` and the build script; changing it orphans saved notes.
 - Field reference: `checklist/README.md`.
 
+## LeetCode review
+- `leetcode.html` is hand-edited (no build step). One topic = one tab in `.topics` + one `<div role="tabpanel">`
+  containing a `.cnt`, a `<progress>` and a `.list` of checkboxes. Prefix ids with the topic (`tree-...`).
+- Keep the storage key `leetcode-review-v1`; checkmarks are keyed by LeetCode number.
+
 ## Notes
 - Do not commit paper PDFs (copyright) — link to the paper instead.
 - Post HTML is expected to use: `.tag`, `<h1>`, `.subtitle`, `.meta` (these feed the index card).

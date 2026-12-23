@@ -6,6 +6,7 @@ I use this site to keep track of the AI papers I read and to practice explaining
 
 - [Paper Notes](https://ginahu817.github.io/) collects my reflections on research papers, with links to the originals. I take the reading notes. Codex or Claude Code drafts the posts from those notes.
 - [Interview Checklist](https://ginahu817.github.io/#checklist) has 100 self-test questions in Chinese, split equally between AI agents and large language models. Each track starts with 20 core questions. The LLM track also lets you practice 10 of its questions as calculations.
+- [LeetCode Review](https://ginahu817.github.io/#leetcode) sorts LeetCode problems by topic, in Chinese, with Python solutions and a short practice checklist. The first topic is Tree, with 42 problems.
 
 ## Study and save your progress
 
@@ -48,3 +49,7 @@ python3 scripts/build_checklist.py
 ```
 
 To add a tab, run `python3 scripts/build_checklist.py new <id> <label>` and fill in the file it creates. See [checklist/README.md](checklist/README.md) for the fields, and why question ids must never change.
+
+## Edit the LeetCode review
+
+Edit [leetcode.html](leetcode.html) directly. Each topic is one tab in `.topics` plus a matching `<div role="tabpanel">`. Checkmarks are saved in the browser by LeetCode number. The checklist backup does not include them.

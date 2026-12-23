@@ -87,7 +87,7 @@ INDEX_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{site}</title>
-<meta name="description" content="{tagline} Practice 100 interview questions about AI agents and language models.">
+<meta name="description" content="{tagline} Practice 100 interview questions about AI agents and language models, and review LeetCode problems by topic.">
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   :root {{ --bar-height: 60px; --blue: #3452cc; --ink: #1c2431; }}
@@ -111,6 +111,7 @@ INDEX_TEMPLATE = """<!doctype html>
   .sections a:hover {{ background: #f2f4f7; color: var(--ink); }}
   .sections a[aria-selected="true"] {{ background: var(--ink); color: #fff; }}
   .profile {{ display: flex; align-items: center; gap: 5px; font-size: 13px; }}
+  .profile .mark {{ display: none; }}
   .profile:hover {{ color: var(--blue); }}
   .wrap {{ max-width: 728px; margin: 0 auto; padding: 52px 24px 64px; }}
   .intro {{ margin-bottom: 10px; padding-bottom: 24px; border-bottom: 1px solid #dededb; }}
@@ -124,8 +125,8 @@ INDEX_TEMPLATE = """<!doctype html>
   .sub {{ font-size: 16px; color: #555; line-height: 1.55; margin-bottom: 9px; }}
   .meta {{ font-family: system-ui, sans-serif; font-size: 12px; color: #6b7078; }}
   .empty {{ color: #666; font-style: italic; }}
-  #checklist-panel {{ height: calc(100vh - var(--bar-height)); height: calc(100dvh - var(--bar-height)); }}
-  #checklist-panel iframe {{ width: 100%; height: 100%; display: block; border: 0; background: #f6f7f3; }}
+  #checklist-panel, #leetcode-panel {{ height: calc(100vh - var(--bar-height)); height: calc(100dvh - var(--bar-height)); }}
+  #checklist-panel iframe, #leetcode-panel iframe {{ width: 100%; height: 100%; display: block; border: 0; background: #f6f7f3; }}
   @media (max-width: 1100px) {{ .bar-content {{ width: calc(100% - 48px); }} }}
   @media (max-width: 860px) {{ .bar-content {{ width: calc(100% - 40px); max-width: 760px; }} }}
   @media (max-width: 640px) {{
@@ -139,10 +140,12 @@ INDEX_TEMPLATE = """<!doctype html>
     .post {{ padding: 21px 0; }}
     h2 {{ font-size: 21px; }}
   }}
-  @media (max-width: 380px) {{
+  @media (max-width: 480px) {{
     .bar-content {{ width: calc(100% - 20px); gap: 4px; }}
-    .sections a {{ font-size: 12px; padding-inline: 8px; }}
-    .profile svg {{ display: none; }}
+    .sections {{ gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }}
+    .sections a {{ font-size: 12px; padding-inline: 7px; }}
+    .profile span, .profile .arrow {{ display: none; }}
+    .profile .mark {{ display: block; }}
   }}
   @media print {{ .site-bar {{ display: none; }} .wrap {{ padding: 0; }} .post {{ break-inside: avoid; }} }}
 </style>
@@ -153,9 +156,11 @@ INDEX_TEMPLATE = """<!doctype html>
     <div class="sections" role="tablist" aria-label="Site sections">
       <a id="papers-tab" role="tab" href="./" aria-selected="true" aria-controls="papers-panel">Paper Notes</a>
       <a id="checklist-tab" role="tab" href="checklist.html" aria-selected="false" aria-controls="checklist-panel">Interview Checklist</a>
+      <a id="leetcode-tab" role="tab" href="leetcode.html" aria-selected="false" aria-controls="leetcode-panel">LeetCode Review</a>
     </div>
-    <a class="profile" href="https://github.com/GinaHu817">GitHub
-      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg>
+    <a class="profile" href="https://github.com/GinaHu817" aria-label="GitHub"><span>GitHub</span>
+      <svg class="mark" aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <svg class="arrow" aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 15 5M6 5h9v9"/></svg>
     </a>
   </div>
 </header>
@@ -170,35 +175,38 @@ INDEX_TEMPLATE = """<!doctype html>
   <section id="checklist-panel" role="tabpanel" aria-labelledby="checklist-tab" hidden>
     <iframe title="Interview checklists in Chinese" lang="zh-CN"></iframe>
   </section>
+  <section id="leetcode-panel" role="tabpanel" aria-labelledby="leetcode-tab" hidden>
+    <iframe title="LeetCode review in Chinese" lang="zh-CN"></iframe>
+  </section>
 </main>
 <script>
-  // Use plain links until JavaScript runs. The checklist keeps its own scroll and input state.
+  // Use plain links until JavaScript runs. Framed sections keep their own scroll and input state.
   const tabs = Array.from(document.querySelectorAll('.sections [role="tab"]'));
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
-  const checklist = panels[1].querySelector('iframe');
-  const checklistURL = tabs[1].href;
-  const paperTitle = document.title;
+  const frames = panels.map(panel => panel.querySelector('iframe'));
+  const frameURLs = tabs.map(tab => tab.href);
+  const hashes = ['#papers', '#checklist', '#leetcode'];
+  const titles = [document.title, "Interview Checklist · Gina's Notes", "LeetCode Review · Gina's Notes"];
   let paperScroll = 0;
   let active = -1;
 
   function showSection() {{
-    const next = location.hash === '#checklist' ? 1 : 0;
+    const next = Math.max(0, hashes.indexOf(location.hash));
     if (next === active) return;
     const previous = active;
     if (previous === 0) paperScroll = window.scrollY;
     active = next;
-    if (next === 1 && !checklist.hasAttribute('src')) checklist.src = checklistURL;
+    if (frames[next] && !frames[next].hasAttribute('src')) frames[next].src = frameURLs[next];
     tabs.forEach((tab, index) => {{
       tab.tabIndex = index === next ? 0 : -1;
       tab.setAttribute('aria-selected', String(index === next));
       panels[index].hidden = index !== next;
     }});
-    document.title = next === 1 ? "Interview Checklist · Gina's Notes" : paperTitle;
+    document.title = titles[next];
     if (previous !== -1) window.scrollTo(0, next === 0 ? paperScroll : 0);
   }}
 
-  tabs[0].href = '#papers';
-  tabs[1].href = '#checklist';
+  tabs.forEach((tab, index) => {{ tab.href = hashes[index]; }});
   tabs.forEach((tab, index) => {{
     tab.addEventListener('keydown', event => {{
       if (event.altKey || event.metaKey || event.ctrlKey) return;
@@ -208,7 +216,8 @@ INDEX_TEMPLATE = """<!doctype html>
       let target = index;
       if (event.key === 'Home') target = 0;
       if (event.key === 'End') target = tabs.length - 1;
-      if (event.key.startsWith('Arrow')) target = 1 - index;
+      if (event.key === 'ArrowLeft') target = (index + tabs.length - 1) % tabs.length;
+      if (event.key === 'ArrowRight') target = (index + 1) % tabs.length;
       tabs[target].focus({{ preventScroll: true }});
       tabs[target].click();
     }});
